@@ -47,7 +47,7 @@
     <div id="app-shell" class="w-full sm:max-w-[430px] h-screen sm:h-[820px] sm:max-h-[92vh] bg-slate-50 sm:rounded-[2.5rem] sm:shadow-2xl sm:border-[8px] sm:border-slate-800 flex flex-col overflow-hidden relative">
 
         <!-- VISNING 0: VELKOMST / VÆLG EJER AF TELEFON -->
-        <section id="welcome-view" class="hidden flex-1 flex flex-col justify-between p-6 bg-gradient-to-b from-white to-slate-100 overflow-y-auto no-scrollbar">
+        <section id="welcome-view" class="hidden flex-1 flex-col justify-between p-6 bg-gradient-to-b from-white to-slate-100 overflow-y-auto no-scrollbar">
             <div class="text-center mt-4">
                 <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-blue-100 text-5xl shadow-inner mb-4">
                     🎒
@@ -174,10 +174,10 @@
                     <div class="flex items-center justify-between">
                         <div>
                             <h2 class="text-xl font-black text-slate-800">Hvem har givet besked?</h2>
-                            <p id="sync-status-text" class="text-xs font-bold text-slate-400">Henter seneste beskeder...</p>
+                            <p id="sync-status-text" class="text-xs font-bold text-slate-400">Forbinder...</p>
                         </div>
-                        <button onclick="syncFromCloud(true)" title="Hent nye beskeder nu" class="text-xs font-extrabold text-slate-600 hover:text-blue-600 bg-white border border-slate-200 px-3 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
-                            <span id="sync-icon">🔄</span> Opdater
+                        <button onclick="startLiveSync(true)" title="Hent nye beskeder nu" class="text-xs font-extrabold text-slate-600 hover:text-blue-600 bg-white border border-slate-200 px-3 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
+                            <span>🔄</span> Opdater
                         </button>
                     </div>
 
@@ -235,7 +235,6 @@
                     </button>
 
                     <div id="setup-drawer-content" class="hidden p-4 border-t border-slate-100 flex flex-col gap-4 bg-slate-50/50">
-                        <!-- 1-KLIKS LINKS -->
                         <div>
                             <p class="text-xs font-black text-slate-700 mb-1">🔗 1-kliks links til enhederne</p>
                             <p class="text-[11px] font-semibold text-slate-500 mb-2.5 leading-relaxed">
@@ -260,7 +259,6 @@
                             <p id="copy-link-feedback" class="text-xs font-extrabold text-center text-emerald-600 mt-2 hidden"></p>
                         </div>
 
-                        <!-- NTFY KANAL -->
                         <div class="pt-3 border-t border-slate-200/70">
                             <label for="ntfy-topic-input" class="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1">
                                 📲 Jeres hemmelige ntfy-kanal
@@ -353,9 +351,9 @@
 
     <script>
         const STORAGE_KEYS = {
-            LOCKED_USER: 'skolebesked_locked_user_v3',
-            MESSAGES: 'skolebesked_messages_v3',
-            NTFY_TOPIC: 'skolebesked_ntfy_topic_v3'
+            LOCKED_USER: 'skolebesked_locked_user_v4',
+            MESSAGES: 'skolebesked_messages_v4',
+            NTFY_TOPIC: 'skolebesked_ntfy_topic_v4'
         };
 
         const USERS = {
@@ -385,7 +383,7 @@
         let messages = [];
         let activeKidFilter = 'all';
         let confirmTimeout = null;
-        let pollInterval = null;
+        let activeEventSource = null;
 
         function initApp() {
             const urlParams = new URLSearchParams(window.location.search);
@@ -440,7 +438,10 @@
             const kidView = document.getElementById('kid-view');
             const parentsView = document.getElementById('parents-view');
 
-            clearInterval(pollInterval);
+            if (activeEventSource) {
+                activeEventSource.close();
+                activeEventSource = null;
+            }
 
             if (!lockedUser || !USERS[lockedUser]) {
                 welcomeView.classList.remove('hidden');
@@ -479,87 +480,103 @@
                 parentsView.classList.add('flex');
 
                 renderParentsDashboard();
-                syncFromCloud(false);
-                // Tjek automatisk for nye beskeder hvert 15. sekund mens appen er åben
-                pollInterval = setInterval(() => syncFromCloud(false), 15000);
+                startLiveSync(false);
             }
         }
 
-        // Hent beskeder fra ntfy.sh så beskeder fra drengenes telefoner kommer ind på forældresiden
-        async function syncFromCloud(manual = false) {
+        function processIncomingNtfyEvent(evt) {
+            if (!evt || evt.event !== 'message' || !evt.message) return false;
+
+            const title = evt.title || '';
+            const rawMsg = evt.message.trim();
+            const combined = `${title} ${rawMsg}`;
+
+            let kidId = null;
+            let kidName = '';
+            if (combined.includes('Theodor')) {
+                kidId = 'theodor';
+                kidName = 'Theodor';
+            } else if (combined.includes('Sylvester')) {
+                kidId = 'sylvester';
+                kidName = 'Sylvester';
+            } else {
+                return false;
+            }
+
+            // Ignorer test-beskeder
+            if (title.includes('Test') || rawMsg.includes('Nu får I besked')) return false;
+
+            const msgId = 'ntfy-' + evt.id;
+            if (messages.some(m => m.id === msgId)) return false;
+
+            let cleanText = rawMsg.replace(/^SkoleBesked\s*[-–:]\s*(Theodor|Sylvester)\s*[:•-]?\s*/i, '').trim();
+            let emoji = '📌';
+            const firstSpace = cleanText.indexOf(' ');
+            if (firstSpace > 0 && firstSpace <= 4) {
+                emoji = cleanText.slice(0, firstSpace);
+                cleanText = cleanText.slice(firstSpace + 1).trim();
+            }
+
+            let category = cleanText;
+            let note = '';
+            const colonIdx = cleanText.indexOf(': "');
+            if (colonIdx !== -1 && cleanText.endsWith('"')) {
+                category = cleanText.slice(0, colonIdx);
+                note = cleanText.slice(colonIdx + 3, -1);
+            }
+
+            messages.push({
+                id: msgId,
+                kidId: kidId,
+                kidName: kidName,
+                category: category || 'Besked',
+                emoji: emoji,
+                note: note,
+                timestamp: (evt.time || Math.floor(Date.now() / 1000)) * 1000,
+                done: false
+            });
+            return true;
+        }
+
+        // Live-forbindelse via EventSource (virker altid i browsere uden CORS-blokering)
+        function startLiveSync(manual = false) {
             if (!ntfyTopic || lockedUser !== 'foraeldre') return;
             const statusEl = document.getElementById('sync-status-text');
-            if (manual) statusEl.textContent = 'Henter beskeder...';
+            if (manual) statusEl.textContent = 'Synkroniserer...';
+
+            if (activeEventSource) {
+                activeEventSource.close();
+                activeEventSource = null;
+            }
 
             try {
-                const res = await fetch(`https://ntfy.sh/${encodeURIComponent(ntfyTopic)}/json?poll=1&since=7d`);
-                if (!res.ok) throw new Error('Netværksfejl');
-                const text = await res.text();
-                const lines = text.trim().split('\n').filter(Boolean);
+                const sseUrl = `https://ntfy.sh/${encodeURIComponent(ntfyTopic)}/sse?since=all`;
+                const es = new EventSource(sseUrl);
+                activeEventSource = es;
 
-                let addedCount = 0;
-                for (const line of lines) {
+                es.onopen = () => {
+                    const now = new Date();
+                    const hh = String(now.getHours()).padStart(2, '0');
+                    const mm = String(now.getMinutes()).padStart(2, '0');
+                    statusEl.textContent = `Live forbundet • kl. ${hh}:${mm}`;
+                };
+
+                es.onmessage = (event) => {
                     try {
-                        const evt = JSON.parse(line);
-                        if (evt.event !== 'message' || !evt.title || !evt.message) continue;
-
-                        let kidId = null;
-                        let kidName = '';
-                        if (evt.title.includes('Theodor')) {
-                            kidId = 'theodor';
-                            kidName = 'Theodor';
-                        } else if (evt.title.includes('Sylvester')) {
-                            kidId = 'sylvester';
-                            kidName = 'Sylvester';
-                        } else {
-                            continue; // Ignorer test-beskeder og chat
+                        const evt = JSON.parse(event.data);
+                        if (processIncomingNtfyEvent(evt)) {
+                            messages.sort((a, b) => b.timestamp - a.timestamp);
+                            saveMessages();
+                            renderParentsDashboard();
                         }
+                    } catch (e) {}
+                };
 
-                        const msgId = 'ntfy-' + evt.id;
-                        if (messages.some(m => m.id === msgId)) continue;
-
-                        // Udtræk emoji, kategori og evt. note fra beskeden
-                        let raw = evt.message.trim();
-                        let emoji = '📌';
-                        const firstSpace = raw.indexOf(' ');
-                        if (firstSpace > 0 && firstSpace <= 4) {
-                            emoji = raw.slice(0, firstSpace);
-                            raw = raw.slice(firstSpace + 1).trim();
-                        }
-
-                        let category = raw;
-                        let note = '';
-                        const colonIdx = raw.indexOf(': "');
-                        if (colonIdx !== -1 && raw.endsWith('"')) {
-                            category = raw.slice(0, colonIdx);
-                            note = raw.slice(colonIdx + 3, -1);
-                        }
-
-                        messages.push({
-                            id: msgId,
-                            kidId: kidId,
-                            kidName: kidName,
-                            category: category,
-                            emoji: emoji,
-                            note: note,
-                            timestamp: (evt.time || Math.floor(Date.now() / 1000)) * 1000,
-                            done: false
-                        });
-                        addedCount++;
-                    } catch (parseErr) {}
-                }
-
-                // Sorter nyeste øverst
-                messages.sort((a, b) => b.timestamp - a.timestamp);
-                saveMessages();
-                renderParentsDashboard();
-
-                const now = new Date();
-                const hh = String(now.getHours()).padStart(2, '0');
-                const mm = String(now.getMinutes()).padStart(2, '0');
-                statusEl.textContent = `Opdateret kl. ${hh}:${mm}`;
-            } catch (e) {
-                statusEl.textContent = 'Viser gemte beskeder';
+                es.onerror = () => {
+                    statusEl.textContent = 'Offline – viser gemte beskeder';
+                };
+            } catch (err) {
+                statusEl.textContent = 'Offline – viser gemte beskeder';
             }
         }
 
@@ -576,7 +593,6 @@
             const theodorUnread = messages.filter(m => m.kidId === 'theodor' && !m.done).length;
             const sylvesterUnread = messages.filter(m => m.kidId === 'sylvester' && !m.done).length;
 
-            // Opdater Theodor-kort & tal
             const badgeT = document.getElementById('badge-theodor');
             const subT = document.getElementById('sub-theodor');
             const cardT = document.getElementById('card-theodor');
@@ -592,7 +608,6 @@
             }
             cardT.className = `kid-btn relative bg-white rounded-3xl p-4 flex flex-col items-center text-center shadow-sm transition border-2 ${activeKidFilter === 'theodor' ? 'border-blue-600 ring-4 ring-blue-100' : 'border-blue-200'}`;
 
-            // Opdater Sylvester-kort & tal
             const badgeS = document.getElementById('badge-sylvester');
             const subS = document.getElementById('sub-sylvester');
             const cardS = document.getElementById('card-sylvester');
@@ -608,7 +623,6 @@
             }
             cardS.className = `kid-btn relative bg-white rounded-3xl p-4 flex flex-col items-center text-center shadow-sm transition border-2 ${activeKidFilter === 'sylvester' ? 'border-emerald-600 ring-4 ring-emerald-100' : 'border-emerald-200'}`;
 
-            // Opdater overskrift for listen
             const headingEl = document.getElementById('list-heading');
             const showAllBtn = document.getElementById('show-all-btn');
             if (activeKidFilter === 'theodor') {
@@ -866,7 +880,7 @@
                 feedback.textContent = '✅ Kanal-navn er gemt!';
                 feedback.className = 'text-xs font-bold text-center text-emerald-600 block';
                 setTimeout(() => feedback.classList.add('hidden'), 2500);
-                syncFromCloud(true);
+                startLiveSync(true);
             }
         }
 
