@@ -234,3 +234,544 @@
                         <div>
                             <label for="ntfy-topic-input" class="block text-xs font-black uppercase tracking-wider text-slate-500 mb-1">
                                 Jeres hemmelige ntfy-kanal
+                            </label>
+                            <div class="flex gap-2">
+                                <input id="ntfy-topic-input" type="text" placeholder="f.eks. FamilienMoe9900" class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:border-blue-500">
+                                <button onclick="saveSettings()" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs px-4 py-2 rounded-xl transition">
+                                    Gem
+                                </button>
+                            </div>
+                        </div>
+
+                        <button onclick="sendTestNotification()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-1.5">
+                            <span>🔔</span> Send en test-besked til telefonen nu
+                        </button>
+                        <p id="test-feedback" class="text-xs font-bold text-center hidden"></p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- OVERLAY 1: "NOGET ANDET" TEKST-MODAL -->
+        <div id="custom-modal" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-xs z-30 flex items-end sm:items-center justify-center p-4">
+            <div class="bg-white w-full rounded-3xl p-5 shadow-2xl animate-pop-in">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-3xl">💬</span>
+                        <h3 class="text-lg font-black text-slate-800">Noget andet</h3>
+                    </div>
+                    <button onclick="closeCustomModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-black flex items-center justify-center">✕</button>
+                </div>
+                <p class="text-xs font-bold text-slate-500 mb-3">
+                    Skriv et par hurtige ord (eller tryk bare Send med det samme):
+                </p>
+                <input id="custom-note-input" type="text" maxlength="80" placeholder="F.eks. Skal lege med en ven, eller husk madpakke..." class="w-full bg-slate-100 border-2 border-slate-200 focus:border-teal-500 focus:bg-white rounded-2xl px-4 py-3 text-base font-bold text-slate-800 focus:outline-none mb-4">
+                
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="closeCustomModal()" class="py-3 rounded-2xl font-extrabold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+                        Fortryd
+                    </button>
+                    <button onclick="submitCustomAlert()" class="py-3 rounded-2xl font-black text-white bg-teal-500 hover:bg-teal-600 shadow-md transition">
+                        Send besked 🚀
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- OVERLAY 2: BEKRÆFTELSES-SKÆRM TIL BARNET -->
+        <div id="confirmation-overlay" class="hidden absolute inset-0 bg-emerald-500 z-40 flex flex-col items-center justify-center p-6 text-white text-center">
+            <div class="animate-pop-in flex flex-col items-center">
+                <div class="w-24 h-24 bg-white text-emerald-500 rounded-full flex items-center justify-center text-5xl shadow-xl mb-5">
+                    ✅
+                </div>
+                <h2 class="text-3xl font-black mb-2">Sendt til mor og far! 👍</h2>
+                <p id="confirm-detail" class="text-lg font-extrabold text-emerald-100 bg-emerald-600/50 px-4 py-2 rounded-2xl mb-4">
+                    Theodor • 📚 Lektier for
+                </p>
+                <p id="confirm-push-status" class="text-xs font-bold text-emerald-100 mb-8">
+                    Gemt på listen til når du kommer hjem 🏡
+                </p>
+                <button onclick="closeConfirmation()" class="bg-white text-emerald-600 font-black text-base px-8 py-3.5 rounded-2xl shadow-lg active:scale-95 transition">
+                    Super, tilbage! 👍
+                </button>
+            </div>
+        </div>
+
+        <!-- OVERLAY 3: SKIFT BRUGER -->
+        <div id="switch-user-modal" class="hidden absolute inset-0 bg-slate-900/65 backdrop-blur-xs z-50 flex items-center justify-center p-5">
+            <div class="bg-white w-full rounded-3xl p-5 shadow-2xl animate-pop-in text-center">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 text-2xl flex items-center justify-center mx-auto mb-3">
+                    🔒
+                </div>
+                <h3 class="text-lg font-black text-slate-800">Skift bruger på telefonen?</h3>
+                <p class="text-xs font-semibold text-slate-500 mt-1 mb-5 leading-relaxed">
+                    Denne telefon er lige nu låst til <strong id="locked-user-label" class="text-slate-800">Theodor</strong>. Vil du låse op og vælge en anden bruger?
+                </p>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="closeSwitchUserModal()" class="py-3 rounded-2xl font-extrabold text-slate-600 bg-slate-100 hover:bg-slate-200 transition text-sm">
+                        Behold nuværende
+                    </button>
+                    <button onclick="confirmUnlockUser()" class="py-3 rounded-2xl font-black text-white bg-slate-800 hover:bg-slate-900 transition text-sm">
+                        Ja, skift bruger
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const STORAGE_KEYS = {
+            LOCKED_USER: 'skolebesked_locked_user_v2',
+            MESSAGES: 'skolebesked_messages_v2',
+            NTFY_TOPIC: 'skolebesked_ntfy_topic_v2'
+        };
+
+        const USERS = {
+            theodor: {
+                id: 'theodor',
+                name: 'Theodor',
+                emoji: '👦',
+                accentText: 'text-blue-600',
+                avatarBg: 'bg-blue-100',
+                badgeClass: 'bg-blue-100 text-blue-700'
+            },
+            sylvester: {
+                id: 'sylvester',
+                name: 'Sylvester',
+                emoji: '🧑',
+                accentText: 'text-emerald-600',
+                avatarBg: 'bg-emerald-100',
+                badgeClass: 'bg-emerald-100 text-emerald-700'
+            },
+            foraeldre: {
+                id: 'foraeldre',
+                name: 'Forældre',
+                emoji: '👨‍👩‍👦'
+            }
+        };
+
+        let lockedUser = null;
+        let ntfyTopic = '';
+        let messages = [];
+        let confirmTimeout = null;
+
+        function initApp() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const paramUser = (urlParams.get('user') || '').toLowerCase();
+            const paramTopic = (urlParams.get('topic') || '').trim();
+
+            if (paramTopic) {
+                ntfyTopic = paramTopic;
+                localStorage.setItem(STORAGE_KEYS.NTFY_TOPIC, ntfyTopic);
+            } else {
+                ntfyTopic = localStorage.getItem(STORAGE_KEYS.NTFY_TOPIC) || 'FamilienMoe9900';
+            }
+
+            if (USERS[paramUser]) {
+                lockedUser = paramUser;
+                localStorage.setItem(STORAGE_KEYS.LOCKED_USER, lockedUser);
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                }
+            } else {
+                const savedUser = localStorage.getItem(STORAGE_KEYS.LOCKED_USER);
+                if (USERS[savedUser]) {
+                    lockedUser = savedUser;
+                }
+            }
+
+            const savedMessages = localStorage.getItem(STORAGE_KEYS.MESSAGES);
+            if (savedMessages) {
+                try {
+                    messages = JSON.parse(savedMessages);
+                } catch (e) {
+                    messages = [];
+                }
+            } else {
+                const now = Date.now();
+                messages = [
+                    {
+                        id: 'demo-1',
+                        kidId: 'theodor',
+                        kidName: 'Theodor',
+                        category: 'Lektier for',
+                        emoji: '📚',
+                        note: '',
+                        timestamp: now - 1000 * 60 * 25,
+                        done: false
+                    },
+                    {
+                        id: 'demo-2',
+                        kidId: 'sylvester',
+                        kidName: 'Sylvester',
+                        category: 'Seddel i tasken',
+                        emoji: '🎒',
+                        note: '',
+                        timestamp: now - 1000 * 60 * 80,
+                        done: false
+                    }
+                ];
+                saveMessages();
+            }
+
+            document.getElementById('ntfy-topic-input').value = ntfyTopic;
+            updatePushStatusPill();
+            renderActiveScreen();
+        }
+
+        function selectInitialUser(userId) {
+            if (!USERS[userId]) return;
+            lockedUser = userId;
+            localStorage.setItem(STORAGE_KEYS.LOCKED_USER, lockedUser);
+            renderActiveScreen();
+        }
+
+        function renderActiveScreen() {
+            const welcomeView = document.getElementById('welcome-view');
+            const appHeader = document.getElementById('app-header');
+            const appMain = document.getElementById('app-main');
+            const kidView = document.getElementById('kid-view');
+            const parentsView = document.getElementById('parents-view');
+
+            if (!lockedUser || !USERS[lockedUser]) {
+                welcomeView.classList.remove('hidden');
+                welcomeView.classList.add('flex');
+                appHeader.classList.add('hidden');
+                appMain.classList.add('hidden');
+                return;
+            }
+
+            welcomeView.classList.add('hidden');
+            welcomeView.classList.remove('flex');
+            appHeader.classList.remove('hidden');
+            appMain.classList.remove('hidden');
+
+            const userObj = USERS[lockedUser];
+            document.getElementById('locked-user-label').textContent = userObj.name;
+
+            if (lockedUser === 'theodor' || lockedUser === 'sylvester') {
+                document.getElementById('header-role-subtitle').textContent = `${userObj.name}s telefon`;
+                document.getElementById('active-kid-name').textContent = userObj.name;
+                document.getElementById('active-kid-name').className = userObj.accentText;
+                
+                const avatarEl = document.getElementById('kid-avatar');
+                avatarEl.textContent = userObj.emoji;
+                avatarEl.className = `inline-flex items-center justify-center w-14 h-14 rounded-2xl ${userObj.avatarBg} text-3xl mb-1.5 shadow-inner`;
+
+                kidView.classList.remove('hidden');
+                kidView.classList.add('flex');
+                parentsView.classList.add('hidden');
+                parentsView.classList.remove('flex');
+            } else {
+                document.getElementById('header-role-subtitle').textContent = 'Forældre-oversigt';
+                kidView.classList.add('hidden');
+                kidView.classList.remove('flex');
+                parentsView.classList.remove('hidden');
+                parentsView.classList.add('flex');
+                renderMessages();
+            }
+        }
+
+        function openSwitchUserModal() {
+            document.getElementById('switch-user-modal').classList.remove('hidden');
+        }
+
+        function closeSwitchUserModal() {
+            document.getElementById('switch-user-modal').classList.add('hidden');
+        }
+
+        function confirmUnlockUser() {
+            closeSwitchUserModal();
+            lockedUser = null;
+            localStorage.removeItem(STORAGE_KEYS.LOCKED_USER);
+            renderActiveScreen();
+        }
+
+        // Send push-besked uden specialtegn i HTTP-headers (så browseren aldrig blokerer den)
+        async function pushToNtfy(topic, titleText, bodyText) {
+            const response = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+                method: 'POST',
+                headers: {
+                    'Title': titleText
+                },
+                body: bodyText
+            });
+            return response.ok;
+        }
+
+        async function sendKidAlert(category, emoji, customNote = '') {
+            const userObj = USERS[lockedUser];
+            if (!userObj || lockedUser === 'foraeldre') return;
+
+            const newMsg = {
+                id: 'msg-' + Date.now(),
+                kidId: userObj.id,
+                kidName: userObj.name,
+                category: category,
+                emoji: emoji,
+                note: customNote.trim(),
+                timestamp: Date.now(),
+                done: false
+            };
+
+            messages.unshift(newMsg);
+            saveMessages();
+
+            const detailText = customNote.trim()
+                ? `${userObj.name} • ${emoji} ${category}: "${customNote.trim()}"`
+                : `${userObj.name} • ${emoji} ${category}`;
+
+            document.getElementById('confirm-detail').textContent = detailText;
+            const pushStatusEl = document.getElementById('confirm-push-status');
+
+            if (ntfyTopic) {
+                pushStatusEl.textContent = '📡 Sender besked til mor og fars telefon...';
+            } else {
+                pushStatusEl.textContent = 'Gemt på listen til når du kommer hjem 🏡';
+            }
+
+            document.getElementById('confirmation-overlay').classList.remove('hidden');
+
+            if (ntfyTopic) {
+                const safeHeaderTitle = `SkoleBesked: ${userObj.name}`;
+                const pushBody = customNote.trim()
+                    ? `${emoji} ${category}: "${customNote.trim()}"`
+                    : `${emoji} ${category}`;
+
+                try {
+                    const ok = await pushToNtfy(ntfyTopic, safeHeaderTitle, pushBody);
+                    if (ok) {
+                        pushStatusEl.textContent = '📲 Ping! Push-besked sendt til mor og far!';
+                    } else {
+                        pushStatusEl.textContent = '✅ Gemt i appen (kunne ikke nå push-server)';
+                    }
+                } catch (err) {
+                    pushStatusEl.textContent = '✅ Gemt i appen (tjek internetforbindelse)';
+                }
+            }
+
+            clearTimeout(confirmTimeout);
+            confirmTimeout = setTimeout(() => {
+                closeConfirmation();
+            }, 3500);
+        }
+
+        function closeConfirmation() {
+            clearTimeout(confirmTimeout);
+            document.getElementById('confirmation-overlay').classList.add('hidden');
+        }
+
+        function openCustomModal() {
+            document.getElementById('custom-note-input').value = '';
+            document.getElementById('custom-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('custom-note-input').focus(), 100);
+        }
+
+        function closeCustomModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        function submitCustomAlert() {
+            const note = document.getElementById('custom-note-input').value;
+            closeCustomModal();
+            sendKidAlert('Noget andet', '💬', note);
+        }
+
+        function saveMessages() {
+            localStorage.setItem(STORAGE_KEYS.MESSAGES, JSON.stringify(messages));
+        }
+
+        function formatTimeDanish(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const isToday = date.toDateString() === now.toDateString();
+
+            const yesterday = new Date(now);
+            yesterday.setDate(now.getDate() - 1);
+            const isYesterday = date.toDateString() === yesterday.toDateString();
+
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+
+            if (isToday) return `I dag kl. ${hours}:${minutes}`;
+            if (isYesterday) return `I går kl. ${hours}:${minutes}`;
+
+            const day = date.getDate();
+            const month = date.getMonth() + 1;
+            return `${day}/${month} kl. ${hours}:${minutes}`;
+        }
+
+        function renderMessages() {
+            const listEl = document.getElementById('messages-list');
+
+            if (messages.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-white rounded-3xl p-8 text-center border border-slate-200/80 shadow-xs">
+                        <span class="text-4xl block mb-2">🎉</span>
+                        <p class="font-black text-slate-700">Alt er klaret!</p>
+                        <p class="text-xs font-semibold text-slate-400 mt-1">Ingen nye beskeder fra drengene lige nu.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = messages.map(msg => {
+                const badgeColor = msg.kidId === 'sylvester'
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-blue-100 text-blue-700';
+
+                return `
+                    <div class="bg-white rounded-2xl p-3.5 border ${msg.done ? 'border-slate-100 opacity-60' : 'border-slate-200 shadow-xs'} flex items-center gap-3 transition-all">
+                        <button onclick="toggleDone('${msg.id}')" aria-label="Marker som klaret" class="w-8 h-8 rounded-xl border-2 flex items-center justify-center shrink-0 transition ${msg.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 hover:border-emerald-500 text-transparent'}">
+                            ✓
+                        </button>
+
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap mb-0.5">
+                                <span class="text-xs font-black px-2 py-0.5 rounded-md ${badgeColor}">
+                                    ${escapeHtml(msg.kidName)}
+                                </span>
+                                <span class="text-[11px] font-bold text-slate-400">
+                                    • ${formatTimeDanish(msg.timestamp)}
+                                </span>
+                            </div>
+                            <p class="font-extrabold text-sm text-slate-800 ${msg.done ? 'line-through text-slate-400' : ''}">
+                                <span class="mr-1">${msg.emoji}</span> ${escapeHtml(msg.category)}
+                            </p>
+                            ${msg.note ? `<p class="text-xs font-bold text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg mt-1 border border-slate-100">"${escapeHtml(msg.note)}"</p>` : ''}
+                        </div>
+
+                        <button onclick="deleteMessage('${msg.id}')" title="Slet" class="text-slate-300 hover:text-rose-500 p-1.5 rounded-lg transition text-sm">
+                            ✕
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleDone(id) {
+            const msg = messages.find(m => m.id === id);
+            if (msg) {
+                msg.done = !msg.done;
+                saveMessages();
+                renderMessages();
+            }
+        }
+
+        function deleteMessage(id) {
+            messages = messages.filter(m => m.id !== id);
+            saveMessages();
+            renderMessages();
+        }
+
+        function clearCompleted() {
+            messages = messages.filter(m => !m.done);
+            saveMessages();
+            renderMessages();
+        }
+
+        function copyMagicLink(targetUser) {
+            saveSettings(true);
+            const baseUrl = window.location.origin + window.location.pathname;
+            const params = new URLSearchParams();
+            params.set('user', targetUser);
+            if (ntfyTopic) {
+                params.set('topic', ntfyTopic);
+            }
+            const fullUrl = `${baseUrl}?${params.toString()}`;
+
+            const tempInput = document.createElement('input');
+            tempInput.value = fullUrl;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            tempInput.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                const labelName = USERS[targetUser] ? USERS[targetUser].name : targetUser;
+                const feedback = document.getElementById('copy-link-feedback');
+                feedback.textContent = `✅ Link til ${labelName} er kopieret! Sæt det ind i en besked.`;
+                feedback.classList.remove('hidden');
+                setTimeout(() => feedback.classList.add('hidden'), 3500);
+            } catch (err) {
+                console.error('Kunne ikke kopiere link', err);
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        function toggleSettings() {
+            const panel = document.getElementById('settings-panel');
+            const arrow = document.getElementById('settings-arrow');
+            panel.classList.toggle('hidden');
+            arrow.style.transform = panel.classList.contains('hidden') ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+
+        function saveSettings(silent = false) {
+            const inputVal = document.getElementById('ntfy-topic-input').value.trim().replace(/\s+/g, '-');
+            ntfyTopic = inputVal;
+            localStorage.setItem(STORAGE_KEYS.NTFY_TOPIC, ntfyTopic);
+            updatePushStatusPill();
+
+            if (!silent) {
+                const feedback = document.getElementById('test-feedback');
+                feedback.textContent = '✅ Kanal-navn er gemt!';
+                feedback.className = 'text-xs font-bold text-center text-emerald-600 block';
+                setTimeout(() => feedback.classList.add('hidden'), 2500);
+            }
+        }
+
+        function updatePushStatusPill() {
+            const pill = document.getElementById('push-status-pill');
+            if (ntfyTopic) {
+                pill.textContent = '🔔 Push klar';
+                pill.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
+            } else {
+                pill.textContent = '🔕 Kun lokal';
+                pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500';
+            }
+        }
+
+        async function sendTestNotification() {
+            saveSettings(true);
+            const feedback = document.getElementById('test-feedback');
+
+            if (!ntfyTopic) {
+                feedback.textContent = '⚠️ Skriv først et kanal-navn i feltet ovenfor!';
+                feedback.className = 'text-xs font-bold text-center text-amber-600 block';
+                return;
+            }
+
+            feedback.textContent = 'Sender test-besked...';
+            feedback.className = 'text-xs font-bold text-center text-blue-600 block';
+
+            try {
+                const ok = await pushToNtfy(
+                    ntfyTopic,
+                    'SkoleBesked Test',
+                    '🎉 Sådan! Nu får I besked på telefonen, når Theodor eller Sylvester trykker på en knap.'
+                );
+
+                if (ok) {
+                    feedback.textContent = '✅ Sendt! Tjek om det plinger på din telefon nu.';
+                    feedback.className = 'text-xs font-bold text-center text-emerald-600 block';
+                } else {
+                    feedback.textContent = '❌ Noget gik galt med afsendelsen.';
+                    feedback.className = 'text-xs font-bold text-center text-rose-600 block';
+                }
+            } catch (e) {
+                feedback.textContent = '❌ Ingen forbindelse til ntfy.sh.';
+                feedback.className = 'text-xs font-bold text-center text-rose-600 block';
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
