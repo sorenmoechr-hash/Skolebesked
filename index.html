@@ -54,7 +54,7 @@
                 </div>
                 <h1 class="text-2xl font-black text-slate-800 tracking-tight">Velkommen til SkoleBesked</h1>
                 <p class="text-sm font-bold text-slate-500 mt-1.5 leading-relaxed">
-                    Hvem bruger denne telefon?<br>
+                    Hvem bruger denne enhed?<br>
                     <span class="text-xs font-semibold text-slate-400">Appen husker valget, så man kommer direkte ind næste gang.</span>
                 </p>
             </div>
@@ -86,11 +86,11 @@
             </div>
 
             <p class="text-center text-[11px] font-bold text-slate-400 pb-2">
-                Tip: Vælg barnets navn på deres egen telefon 🔒
+                Tip: Vælg barnets navn på deres egen telefon eller ur 🔒
             </p>
         </section>
 
-        <!-- TOP-BAR -->
+        <!-- TOP-BAR (SKJULES I UR-VISNING) -->
         <header id="app-header" class="hidden bg-white px-4 py-3.5 shadow-sm z-10 border-b border-slate-100 flex items-center justify-between">
             <div class="flex items-center gap-2">
                 <span class="text-2xl">🎒</span>
@@ -113,7 +113,7 @@
         <!-- HOVEDINDHOLD -->
         <main id="app-main" class="hidden flex-1 overflow-y-auto no-scrollbar p-4 flex flex-col">
 
-            <!-- VISNING 1: BØRNE-SKÆRM -->
+            <!-- VISNING 1A: BØRNE-SKÆRM (TELEFON / COMPUTER) -->
             <section id="kid-view" class="hidden flex-1 flex-col justify-between">
                 <div class="text-center my-1.5">
                     <div id="kid-avatar" class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-100 text-3xl mb-1.5 shadow-inner">
@@ -164,6 +164,46 @@
                         Resten finder vi ud af, når du kommer hjem 🏡
                     </p>
                 </div>
+            </section>
+
+            <!-- VISNING 1B: SAMSUNG WATCH 7 (40MM) UR-VISNING -->
+            <section id="watch-view" class="hidden flex-col gap-3 pt-4 pb-10 px-2">
+                <div class="text-center mb-1">
+                    <span class="text-xs font-black uppercase tracking-wider text-emerald-400 block">
+                        ⌚ <span id="watch-kid-name">Sylvester</span>
+                    </span>
+                    <p class="text-[11px] font-bold text-slate-400">Tryk for at give besked 👇</p>
+                </div>
+
+                <button onclick="sendKidAlert('Lektier for', '📚')" class="kid-btn w-full bg-blue-600 active:bg-blue-700 text-white rounded-full py-4 px-5 flex items-center justify-center gap-3 shadow-lg">
+                    <span class="text-2xl">📚</span>
+                    <span class="font-black text-base leading-tight">Lektier for</span>
+                </button>
+
+                <button onclick="sendKidAlert('Seddel i tasken', '🎒')" class="kid-btn w-full bg-orange-500 active:bg-orange-600 text-white rounded-full py-4 px-5 flex items-center justify-center gap-3 shadow-lg">
+                    <span class="text-2xl">🎒</span>
+                    <span class="font-black text-base leading-tight">Seddel i tasken</span>
+                </button>
+
+                <button onclick="sendKidAlert('Husk til i morgen', '⚽')" class="kid-btn w-full bg-emerald-600 active:bg-emerald-700 text-white rounded-full py-4 px-5 flex items-center justify-center gap-3 shadow-lg">
+                    <span class="text-2xl">⚽</span>
+                    <span class="font-black text-base leading-tight">Husk i morgen</span>
+                </button>
+
+                <button onclick="sendKidAlert('Skal have penge / betaling', '💰')" class="kid-btn w-full bg-amber-400 active:bg-amber-500 text-slate-950 rounded-full py-4 px-5 flex items-center justify-center gap-3 shadow-lg">
+                    <span class="text-2xl">💰</span>
+                    <span class="font-black text-base leading-tight">Penge / betaling</span>
+                </button>
+
+                <button onclick="sendKidAlert('Tur eller arrangement', '🚌')" class="kid-btn w-full bg-purple-600 active:bg-purple-700 text-white rounded-full py-4 px-5 flex items-center justify-center gap-3 shadow-lg">
+                    <span class="text-2xl">🚌</span>
+                    <span class="font-black text-base leading-tight">Tur / arrangement</span>
+                </button>
+
+                <button onclick="sendKidAlert('Noget andet (taler hjemme)', '💬')" class="kid-btn w-full bg-teal-600 active:bg-teal-700 text-white rounded-full py-4 px-5 flex items-center justify-center gap-3 shadow-lg">
+                    <span class="text-2xl">💬</span>
+                    <span class="font-black text-base leading-tight">Noget andet</span>
+                </button>
             </section>
 
             <!-- VISNING 2: FORÆLDRE-OVERSIGT -->
@@ -229,7 +269,7 @@
                     <button onclick="toggleSetupDrawer()" class="w-full px-4 py-3 flex items-center justify-between text-left text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition">
                         <div class="flex items-center gap-2">
                             <span class="text-base">⚙️</span>
-                            <span class="font-extrabold text-xs">Opsætning & links til telefoner</span>
+                            <span class="font-extrabold text-xs">Opsætning & links til telefoner / ur</span>
                         </div>
                         <span id="setup-drawer-arrow" class="text-xs font-black transition-transform">▼</span>
                     </button>
@@ -238,20 +278,25 @@
                         <div>
                             <p class="text-xs font-black text-slate-700 mb-1">🔗 1-kliks links til enhederne</p>
                             <p class="text-[11px] font-semibold text-slate-500 mb-2.5 leading-relaxed">
-                                Send linket til drengene – så låses deres telefon til deres navn og kobles på jeres push-kanal.
+                                Send linket til drengene – så låses deres enhed til deres navn og kobles på jeres push-kanal.
                             </p>
                             <div class="flex flex-col gap-2">
-                                <button onclick="copyMagicLink('theodor')" class="w-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-extrabold text-xs py-2.5 px-3 rounded-xl flex items-center justify-between transition">
+                                <button onclick="copyMagicLink('theodor', false)" class="w-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-extrabold text-xs py-2.5 px-3 rounded-xl flex items-center justify-between transition">
                                     <span>👦 Link til <strong>Theodors</strong> telefon</span>
                                     <span class="bg-blue-600 text-white px-2 py-0.5 rounded-md text-[11px]">Kopiér</span>
                                 </button>
 
-                                <button onclick="copyMagicLink('sylvester')" class="w-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-extrabold text-xs py-2.5 px-3 rounded-xl flex items-center justify-between transition">
+                                <button onclick="copyMagicLink('sylvester', false)" class="w-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-extrabold text-xs py-2.5 px-3 rounded-xl flex items-center justify-between transition">
                                     <span>🧑 Link til <strong>Sylvesters</strong> telefon</span>
                                     <span class="bg-emerald-600 text-white px-2 py-0.5 rounded-md text-[11px]">Kopiér</span>
                                 </button>
 
-                                <button onclick="copyMagicLink('foraeldre')" class="w-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 font-extrabold text-xs py-2.5 px-3 rounded-xl flex items-center justify-between transition">
+                                <button onclick="copyMagicLink('sylvester', true)" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs py-2.5 px-3 rounded-xl flex items-center justify-between transition">
+                                    <span>⌚ Link til <strong>Sylvesters Samsung Watch</strong></span>
+                                    <span class="bg-emerald-500 text-white px-2 py-0.5 rounded-md text-[11px]">Kopiér</span>
+                                </button>
+
+                                <button onclick="copyMagicLink('foraeldre', false)" class="w-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 font-extrabold text-xs py-2.5 px-3 rounded-xl flex items-center justify-between transition">
                                     <span>👨‍👩‍👦 Link til <strong>Forældre</strong></span>
                                     <span class="bg-slate-700 text-white px-2 py-0.5 rounded-md text-[11px]">Kopiér</span>
                                 </button>
@@ -307,21 +352,21 @@
             </div>
         </div>
 
-        <!-- OVERLAY 2: BEKRÆFTELSES-SKÆRM TIL BARNET -->
-        <div id="confirmation-overlay" class="hidden absolute inset-0 bg-emerald-500 z-40 flex flex-col items-center justify-center p-6 text-white text-center">
+        <!-- OVERLAY 2: BEKRÆFTELSES-SKÆRM TIL BARNET (TILPASSET BÅDE TELEFON OG UR) -->
+        <div id="confirmation-overlay" class="hidden absolute inset-0 bg-emerald-500 z-40 flex flex-col items-center justify-center p-4 text-white text-center">
             <div class="animate-pop-in flex flex-col items-center">
-                <div class="w-24 h-24 bg-white text-emerald-500 rounded-full flex items-center justify-center text-5xl shadow-xl mb-5">
+                <div id="confirm-icon" class="w-20 h-20 bg-white text-emerald-500 rounded-full flex items-center justify-center text-4xl shadow-xl mb-3">
                     ✅
                 </div>
-                <h2 class="text-3xl font-black mb-2">Sendt til mor og far! 👍</h2>
-                <p id="confirm-detail" class="text-lg font-extrabold text-emerald-100 bg-emerald-600/50 px-4 py-2 rounded-2xl mb-4">
+                <h2 id="confirm-heading" class="text-2xl font-black mb-1.5">Sendt til mor og far! 👍</h2>
+                <p id="confirm-detail" class="text-sm font-extrabold text-emerald-100 bg-emerald-600/50 px-3 py-1.5 rounded-2xl mb-3">
                     Theodor • 📚 Lektier for
                 </p>
-                <p id="confirm-push-status" class="text-xs font-bold text-emerald-100 mb-8">
+                <p id="confirm-push-status" class="text-xs font-bold text-emerald-100 mb-5">
                     Sender til mor og far...
                 </p>
-                <button onclick="closeConfirmation()" class="bg-white text-emerald-600 font-black text-base px-8 py-3.5 rounded-2xl shadow-lg active:scale-95 transition">
-                    Super, tilbage! 👍
+                <button onclick="closeConfirmation()" class="bg-white text-emerald-600 font-black text-sm px-6 py-2.5 rounded-full shadow-lg active:scale-95 transition">
+                    OK 👍
                 </button>
             </div>
         </div>
@@ -352,6 +397,7 @@
     <script>
         const STORAGE_KEYS = {
             LOCKED_USER: 'skolebesked_locked_user_v4',
+            WATCH_MODE: 'skolebesked_watch_mode_v4',
             MESSAGES: 'skolebesked_messages_v4',
             NTFY_TOPIC: 'skolebesked_ntfy_topic_v4'
         };
@@ -379,6 +425,7 @@
         };
 
         let lockedUser = null;
+        let isWatchMode = false;
         let ntfyTopic = '';
         let messages = [];
         let activeKidFilter = 'all';
@@ -389,12 +436,24 @@
             const urlParams = new URLSearchParams(window.location.search);
             const paramUser = (urlParams.get('user') || '').toLowerCase();
             const paramTopic = (urlParams.get('topic') || '').trim();
+            const paramWatch = urlParams.get('watch');
 
             if (paramTopic) {
                 ntfyTopic = paramTopic;
                 localStorage.setItem(STORAGE_KEYS.NTFY_TOPIC, ntfyTopic);
             } else {
                 ntfyTopic = localStorage.getItem(STORAGE_KEYS.NTFY_TOPIC) || 'FamilienMoe9900';
+            }
+
+            if (paramWatch === '1') {
+                isWatchMode = true;
+                localStorage.setItem(STORAGE_KEYS.WATCH_MODE, '1');
+            } else if (paramWatch === '0') {
+                isWatchMode = false;
+                localStorage.removeItem(STORAGE_KEYS.WATCH_MODE);
+            } else {
+                // Genkend automatisk hvis skærmen er meget smal (f.eks. smartwatch) eller gemt som ur
+                isWatchMode = localStorage.getItem(STORAGE_KEYS.WATCH_MODE) === '1' || window.innerWidth <= 280;
             }
 
             if (USERS[paramUser]) {
@@ -432,10 +491,12 @@
         }
 
         function renderActiveScreen() {
+            const appShell = document.getElementById('app-shell');
             const welcomeView = document.getElementById('welcome-view');
             const appHeader = document.getElementById('app-header');
             const appMain = document.getElementById('app-main');
             const kidView = document.getElementById('kid-view');
+            const watchView = document.getElementById('watch-view');
             const parentsView = document.getElementById('parents-view');
 
             if (activeEventSource) {
@@ -444,6 +505,7 @@
             }
 
             if (!lockedUser || !USERS[lockedUser]) {
+                appShell.className = 'w-full sm:max-w-[430px] h-screen sm:h-[820px] sm:max-h-[92vh] bg-slate-50 sm:rounded-[2.5rem] sm:shadow-2xl sm:border-[8px] sm:border-slate-800 flex flex-col overflow-hidden relative';
                 welcomeView.classList.remove('hidden');
                 welcomeView.classList.add('flex');
                 appHeader.classList.add('hidden');
@@ -453,29 +515,50 @@
 
             welcomeView.classList.add('hidden');
             welcomeView.classList.remove('flex');
-            appHeader.classList.remove('hidden');
             appMain.classList.remove('hidden');
 
             const userObj = USERS[lockedUser];
             document.getElementById('locked-user-label').textContent = userObj.name;
 
             if (lockedUser === 'theodor' || lockedUser === 'sylvester') {
-                document.getElementById('header-role-subtitle').textContent = `${userObj.name}s telefon`;
-                document.getElementById('active-kid-name').textContent = userObj.name;
-                document.getElementById('active-kid-name').className = userObj.accentText;
-                
-                const avatarEl = document.getElementById('kid-avatar');
-                avatarEl.textContent = userObj.emoji;
-                avatarEl.className = `inline-flex items-center justify-center w-14 h-14 rounded-2xl ${userObj.avatarBg} text-3xl mb-1.5 shadow-inner`;
+                if (isWatchMode) {
+                    // Mørkt, strømbesparende og ekstra stort ur-layout til Samsung Watch 7 (40mm)
+                    document.body.className = 'min-h-screen flex items-center justify-center bg-black';
+                    appShell.className = 'w-full h-screen bg-slate-950 flex flex-col overflow-hidden relative';
+                    appHeader.classList.add('hidden');
+                    appMain.className = 'flex-1 overflow-y-auto no-scrollbar p-2 flex flex-col';
 
-                kidView.classList.remove('hidden');
-                kidView.classList.add('flex');
-                parentsView.classList.add('hidden');
-                parentsView.classList.remove('flex');
+                    document.getElementById('watch-kid-name').textContent = userObj.name;
+                    watchView.classList.remove('hidden');
+                    watchView.classList.add('flex');
+                    kidView.classList.add('hidden');
+                    kidView.classList.remove('flex');
+                    parentsView.classList.add('hidden');
+                    parentsView.classList.remove('flex');
+                } else {
+                    appHeader.classList.remove('hidden');
+                    document.getElementById('header-role-subtitle').textContent = `${userObj.name}s telefon`;
+                    document.getElementById('active-kid-name').textContent = userObj.name;
+                    document.getElementById('active-kid-name').className = userObj.accentText;
+                    
+                    const avatarEl = document.getElementById('kid-avatar');
+                    avatarEl.textContent = userObj.emoji;
+                    avatarEl.className = `inline-flex items-center justify-center w-14 h-14 rounded-2xl ${userObj.avatarBg} text-3xl mb-1.5 shadow-inner`;
+
+                    kidView.classList.remove('hidden');
+                    kidView.classList.add('flex');
+                    watchView.classList.add('hidden');
+                    watchView.classList.remove('flex');
+                    parentsView.classList.add('hidden');
+                    parentsView.classList.remove('flex');
+                }
             } else {
+                appHeader.classList.remove('hidden');
                 document.getElementById('header-role-subtitle').textContent = 'Forældre-oversigt';
                 kidView.classList.add('hidden');
                 kidView.classList.remove('flex');
+                watchView.classList.add('hidden');
+                watchView.classList.remove('flex');
                 parentsView.classList.remove('hidden');
                 parentsView.classList.add('flex');
 
@@ -503,7 +586,6 @@
                 return false;
             }
 
-            // Ignorer test-beskeder
             if (title.includes('Test') || rawMsg.includes('Nu får I besked')) return false;
 
             const msgId = 'ntfy-' + evt.id;
@@ -538,7 +620,6 @@
             return true;
         }
 
-        // Live-forbindelse via EventSource (virker altid i browsere uden CORS-blokering)
         function startLiveSync(manual = false) {
             if (!ntfyTopic || lockedUser !== 'foraeldre') return;
             const statusEl = document.getElementById('sync-status-text');
@@ -650,7 +731,9 @@
         function confirmUnlockUser() {
             closeSwitchUserModal();
             lockedUser = null;
+            isWatchMode = false;
             localStorage.removeItem(STORAGE_KEYS.LOCKED_USER);
+            localStorage.removeItem(STORAGE_KEYS.WATCH_MODE);
             renderActiveScreen();
         }
 
@@ -685,16 +768,19 @@
 
             const detailText = customNote.trim()
                 ? `${userObj.name} • ${emoji} ${category}: "${customNote.trim()}"`
-                : `${userObj.name} • ${emoji} ${category}`;
+                : `${emoji} ${category}`;
 
-            document.getElementById('confirm-detail').textContent = detailText;
+            document.getElementById('confirm-heading').textContent = isWatchMode ? 'Sendt! 👍' : 'Sendt til mor og far! 👍';
+            document.getElementById('confirm-detail').textContent = isWatchMode ? detailText : `${userObj.name} • ${detailText}`;
             const pushStatusEl = document.getElementById('confirm-push-status');
-            pushStatusEl.textContent = '📡 Sender besked til mor og fars telefon...';
+            pushStatusEl.textContent = '📡 Sender...';
 
             document.getElementById('confirmation-overlay').classList.remove('hidden');
 
             if (ntfyTopic) {
-                const safeHeaderTitle = `SkoleBesked: ${userObj.name}`;
+                const safeHeaderTitle = isWatchMode
+                    ? `SkoleBesked (Ur): ${userObj.name}`
+                    : `SkoleBesked: ${userObj.name}`;
                 const pushBody = customNote.trim()
                     ? `${emoji} ${category}: "${customNote.trim()}"`
                     : `${emoji} ${category}`;
@@ -702,19 +788,19 @@
                 try {
                     const ok = await pushToNtfy(ntfyTopic, safeHeaderTitle, pushBody);
                     if (ok) {
-                        pushStatusEl.textContent = '📲 Ping! Besked sendt til mor og far!';
+                        pushStatusEl.textContent = isWatchMode ? '📲 Mor & far har fået besked!' : '📲 Ping! Besked sendt til mor og far!';
                     } else {
-                        pushStatusEl.textContent = '⚠️ Kunne ikke nå serveren – prøv igen';
+                        pushStatusEl.textContent = '⚠️ Kunne ikke nå serveren';
                     }
                 } catch (err) {
-                    pushStatusEl.textContent = '⚠️ Tjek internetforbindelse på telefonen';
+                    pushStatusEl.textContent = '⚠️ Tjek forbindelse til telefon/net';
                 }
             }
 
             clearTimeout(confirmTimeout);
             confirmTimeout = setTimeout(() => {
                 closeConfirmation();
-            }, 3200);
+            }, 3000);
         }
 
         function closeConfirmation() {
@@ -834,13 +920,16 @@
             renderParentsDashboard();
         }
 
-        function copyMagicLink(targetUser) {
+        function copyMagicLink(targetUser, watchMode = false) {
             saveSettings(true);
             const baseUrl = window.location.origin + window.location.pathname;
             const params = new URLSearchParams();
             params.set('user', targetUser);
             if (ntfyTopic) {
                 params.set('topic', ntfyTopic);
+            }
+            if (watchMode) {
+                params.set('watch', '1');
             }
             const fullUrl = `${baseUrl}?${params.toString()}`;
 
@@ -851,7 +940,9 @@
             tempInput.setSelectionRange(0, 99999);
             try {
                 document.execCommand('copy');
-                const labelName = USERS[targetUser] ? USERS[targetUser].name : targetUser;
+                const labelName = watchMode
+                    ? `${USERS[targetUser].name}s Samsung Watch`
+                    : (USERS[targetUser] ? USERS[targetUser].name : targetUser);
                 const feedback = document.getElementById('copy-link-feedback');
                 feedback.textContent = `✅ Link til ${labelName} er kopieret!`;
                 feedback.classList.remove('hidden');
